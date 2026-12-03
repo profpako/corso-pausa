@@ -36,7 +36,9 @@ body:fullscreen{background:#000}
 .college-copy h1{margin:0;font:800 120px/1.1 PausaPoppins,Arial,sans-serif;letter-spacing:-.03em}
 #college-school{margin:0;font:44px/1.1 Arial,sans-serif;overflow-wrap:anywhere}
 #college-status{max-width:900px;margin:28px 0 0;font:800 var(--start-font-size)/1.1 PausaPoppins,Arial,sans-serif;color:#0059df;letter-spacing:-.02em;text-wrap:balance}
-#college-screen[data-mode="pause"] #college-status{max-width:850px;font-size:var(--resume-font-size)}
+#college-break h1 span,#college-resume-time{color:#0067ff}
+.break-subtitle{margin:12px 0 0;color:#35435b;font-size:60px;line-height:1.1}
+.break-resume{width:fit-content;margin:36px 0 0;padding:16px 32px;border-radius:16px;background:#e0eefd;font:800 var(--resume-font-size)/1.1 PausaPoppins,Arial,sans-serif}
 </style>
 <div class="controls">
   <div class="control-group">
@@ -106,8 +108,15 @@ body:fullscreen{background:#000}
   </foreignObject>
   <foreignObject x="116" y="220" width="1070" height="464">
     <div class="college-copy" xmlns="http://www.w3.org/1999/xhtml">
-      <h1 id="college-heading">Il Collegio Docenti</h1>
-      <p id="college-status"></p>
+      <div id="college-opening">
+        <h1 id="college-heading">Il Collegio Docenti</h1>
+        <p id="college-status"></p>
+      </div>
+      <div id="college-break" hidden>
+        <h1>Piccola <span>pausa</span></h1>
+        <p class="break-subtitle">Ci rivediamo tra poco</p>
+        <p class="break-resume" id="college-resume" hidden>Ripresa alle <span id="college-resume-time"></span></p>
+      </div>
     </div>
   </foreignObject>
 </g>
@@ -213,9 +222,8 @@ function render() {
     ? hh.value.padStart(2, '0') + ':' + mm.value.padStart(2, '0')
     : '';
   const startMessage = start ? 'alle ' + start : 'tra poco';
-  const resumeMessage = resume ? 'Ripresa alle ' + resume : 'Ci rivediamo tra poco';
+  const pauseDescription = 'Piccola pausa. Ci rivediamo tra poco' + (resume ? '. Ripresa alle ' + resume : '');
   const collegeStart = start ? 'inizierà alle\u00a0ore\u00a0' + start : 'inizierà tra poco';
-  const collegeStatus = pause ? 'Piccola pausa. ' + resumeMessage : collegeStart;
 
   mode.options[1].textContent = college ? 'Inizio collegio' : 'Inizio lezione';
   byId('school-control').hidden = !college;
@@ -228,16 +236,19 @@ function render() {
   byId('start-overlay').textContent = startMessage;
   byId('time').textContent = (hh.value || 'HH') + ':' + (mm.value || 'MM');
   byId('college-screen').toggleAttribute('hidden', !college);
-  byId('college-screen').dataset.mode = mode.value;
   collegeSchool.hidden = !schoolName;
   collegeSchool.textContent = schoolName;
   if (college && schoolName) fitText(collegeSchool, 44);
-  byId('college-status').textContent = collegeStatus;
+  byId('college-opening').hidden = pause;
+  byId('college-break').hidden = !pause;
+  byId('college-resume').hidden = !resume;
+  byId('college-resume-time').textContent = resume;
+  byId('college-status').textContent = collegeStart;
 
-  const collegeDescription = byId('college-heading').textContent + (pause ? '. ' : ' ') + collegeStatus;
+  const collegeDescription = pause ? pauseDescription : byId('college-heading').textContent + ' ' + collegeStart;
   const description = college
     ? [schoolName, collegeDescription, 'Sulla tazza si legge «La scuola si costruisce insieme»'].filter(Boolean).join('. ')
-    : pause ? 'Piccola pausa. ' + resumeMessage : 'Il corso inizierà ' + startMessage;
+    : pause ? pauseDescription : 'Il corso inizierà ' + startMessage;
   const announcement = message.value.trim();
   renderMessage(announcement);
   byId('screen').setAttribute('aria-label', announcement ? description + '. ' + announcement : description);
