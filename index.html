@@ -26,17 +26,20 @@ button:hover{background:#004bc1}
 .slide-message,.school-copy{display:grid;align-items:center;height:100%;color:#071939}
 #slide-message-text{margin:0;font:700 52px/1.15 Arial,sans-serif;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
 main{width:100%;flex:1;min-height:0}
-#screen{width:100%;height:100%;display:block}
+#screen{width:100%;height:100%;display:block;--opening-font-size:120px}
 .time-badge{display:inline-flex;align-items:center;min-width:724px;height:144px;padding-right:32px;border-radius:72px;background:#e0eefd;color:#071939}
+#time-badge.opening .time-badge{height:168px;border-radius:84px}
 .time-badge svg{display:block;flex:none}
 #time-badge-text{margin:0 0 0 3px;font:800 60px/1.1 PausaPoppins,Arial,sans-serif;letter-spacing:-.02em;white-space:nowrap}
+#time-badge.opening #time-badge-text{font-size:var(--opening-font-size)}
 #time-badge-value{color:#0067ff}
 #time-badge.clock-only .time-badge{min-width:0;padding:0;background:transparent}
 @media (max-width:640px){body:not(:fullscreen) main{flex:none;aspect-ratio:1672/941}}
 body:fullscreen .controls{display:none}
 body:fullscreen{background:#000}
 .college-copy{color:#071939}
-.college-copy h1{margin:0;font:800 120px/1.1 PausaPoppins,Arial,sans-serif;letter-spacing:-.03em}
+.college-copy h1{margin:0;font:800 var(--opening-font-size)/1.1 PausaPoppins,Arial,sans-serif;letter-spacing:-.03em}
+#college-start-prefix{margin:12px 0 0;font:800 54px/1.1 PausaPoppins,Arial,sans-serif;letter-spacing:-.02em}
 #college-school{margin:0;font:44px/1.1 Arial,sans-serif;overflow-wrap:anywhere}
 #college-break{padding-top:20px}
 #college-break h1 span{color:#0067ff}
@@ -127,6 +130,7 @@ body:fullscreen{background:#000}
   <foreignObject x="116" y="200" width="1070" height="484">
     <div class="college-copy" xmlns="http://www.w3.org/1999/xhtml">
       <h1 id="college-heading">Il Collegio Docenti</h1>
+      <p id="college-start-prefix" hidden></p>
       <div id="college-break" hidden>
         <h1>Piccola <span>pausa</span></h1>
         <p class="break-subtitle">Ci rivediamo tra poco</p>
@@ -245,7 +249,7 @@ function render() {
     ? hh.value.padStart(2, '0') + ':' + mm.value.padStart(2, '0')
     : '';
   const startLabel = start ? 'alle' : 'tra poco';
-  const collegeLabel = start ? 'inizierà alle ore' : 'inizierà tra poco';
+  const collegePrefix = start ? 'inizierà alle ore' : 'inizierà';
   const pauseDescription = 'Piccola pausa. Ci rivediamo tra poco' + (resume ? '. Ripresa alle ' + resume : '');
   const showBadgeText = !pause || Boolean(resume);
 
@@ -261,15 +265,20 @@ function render() {
   collegeSchool.textContent = schoolName;
   if (college && schoolName) fitText(collegeSchool, 44);
   byId('college-heading').hidden = pause;
+  byId('college-start-prefix').hidden = pause;
+  byId('college-start-prefix').textContent = collegePrefix;
   byId('college-break').hidden = !pause;
   timeBadge.toggleAttribute('hidden', !college && !showBadgeText);
   timeBadge.classList.toggle('clock-only', !showBadgeText);
-  timeBadge.setAttribute('y', pause ? (college ? '476' : '490') : '386');
+  timeBadge.classList.toggle('opening', !pause);
+  timeBadge.setAttribute('y', pause ? (college ? '476' : '490') : '412');
+  timeBadge.setAttribute('height', pause ? '144' : '168');
   byId('time-badge-text').hidden = !showBadgeText;
-  byId('time-badge-label').textContent = pause ? 'Ripresa alle' : college ? collegeLabel : startLabel;
+  byId('time-badge-label').textContent = pause ? 'Ripresa alle' : college && start ? '' : startLabel;
   byId('time-badge-value').textContent = pause ? resume : start;
 
-  const startDescription = college ? byId('college-heading').textContent + ' ' + collegeLabel : 'Il corso inizierà ' + startLabel;
+  const collegeStart = collegePrefix + (start ? '' : ' tra poco');
+  const startDescription = college ? byId('college-heading').textContent + ' ' + collegeStart : 'Il corso inizierà ' + startLabel;
   const activityDescription = pause ? pauseDescription : start ? startDescription + ' ' + start : startDescription;
   const description = college
     ? [schoolName, activityDescription, 'Sulla tazza si legge «La scuola si costruisce insieme»'].filter(Boolean).join('. ')
