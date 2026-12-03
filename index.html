@@ -130,6 +130,7 @@ body:fullscreen{background:#000}
       </div>
     </div>
   </foreignObject>
+  <use id="college-start-clock" href="#pause-image" clip-path="url(#resume-clock-crop)" transform="translate(680 20)" hidden/>
   <g id="college-resume" transform="translate(0 -14)" hidden>
     <use id="college-resume-art" href="#pause-image" clip-path="url(#resume-clock-crop)"/>
     <use id="college-resume-time" href="#resume-time" hidden/>
@@ -258,6 +259,7 @@ function render() {
   if (college && schoolName) fitText(collegeSchool, 44);
   byId('college-opening').hidden = pause;
   byId('college-break').hidden = !pause;
+  byId('college-start-clock').toggleAttribute('hidden', pause);
   byId('college-resume').toggleAttribute('hidden', !pause);
   byId('college-resume-art').setAttribute('clip-path', resume ? 'url(#resume-badge-crop)' : 'url(#resume-clock-crop)');
   byId('college-resume-time').toggleAttribute('hidden', !resume);
