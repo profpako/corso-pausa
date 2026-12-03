@@ -7,15 +7,24 @@ body{margin:0;background:#101828;color:#fff;font-family:Arial,sans-serif;height:
 .controls{display:flex;align-items:center;justify-content:center;gap:12px;padding:16px;flex-wrap:wrap}
 .controls label,.control-group{display:flex;align-items:center;gap:8px}
 .control-group{flex-wrap:wrap;justify-content:center}
-input,select{min-height:40px;padding:8px;border:1px solid #b8c7dc;border-radius:6px;font:inherit;background:#fff;color:#101828}
+input,select,textarea{min-height:40px;padding:8px;border:1px solid #b8c7dc;border-radius:6px;font:inherit;background:#fff;color:#101828}
 .resume-input{width:62px;text-align:center}
 #school{width:clamp(140px,40vw,260px)}
 button{min-height:40px;padding:8px 16px;border:1px solid transparent;border-radius:6px;background:#0059df;color:#fff;font:inherit;cursor:pointer}
 button:hover{background:#004bc1}
-#clear-start{background:transparent;border-color:#8194b0}
-#clear-start:hover{background:#25354d}
+.secondary{background:transparent;border-color:#8194b0}
+.secondary:hover{background:#25354d;color:#fff}
+.secondary:disabled{opacity:.55;cursor:default;background:transparent}
 .controls :focus-visible{outline:2px solid #a9d0ff;outline-offset:3px}
 .hint{color:#c8d3e3;background:#101828;font-size:14px}
+.message-controls{width:100%}
+.message-controls summary{width:fit-content;margin-inline:auto;padding:8px 12px;border:1px solid #8194b0;border-radius:6px;cursor:pointer}
+.message-controls summary:hover{background:#25354d;color:#fff}
+.message-editor{max-width:820px;margin:12px auto 0}
+.message-editor label{flex-wrap:wrap}
+#message{display:block;width:100%;margin:6px 0 10px;resize:vertical;max-height:160px}
+.slide-message{display:grid;align-items:center;height:100%;color:#071939}
+#slide-message-text{margin:0;font:700 52px/1.15 Arial,sans-serif;text-align:center;overflow-wrap:anywhere;text-wrap:balance}
 main{width:100%;flex:1;min-height:0}
 #screen{width:100%;height:100%;display:block;--start-font-size:100px;--resume-font-size:60px}
 #start-overlay{font-size:var(--start-font-size)}
@@ -53,10 +62,22 @@ body:fullscreen{background:#000}
   </div>
   <div class="control-group" id="start-controls" hidden>
     <label>Orario di inizio <input id="start-time" type="time"></label>
-    <button id="clear-start" hidden>Mostra «tra poco»</button>
+    <button class="secondary" id="clear-start" hidden>Mostra «tra poco»</button>
   </div>
   <button id="full">Schermo intero</button>
   <span class="hint">Esc per uscire dallo schermo intero</span>
+  <details class="message-controls">
+    <summary>Messaggio sullo schermo</summary>
+    <div class="message-editor">
+      <label for="message">Testo del messaggio <span class="hint">Fino a 280 caratteri</span></label>
+      <textarea id="message" rows="2" maxlength="280"></textarea>
+      <div class="control-group">
+        <button class="secondary" data-message-preset>I microfoni sono disabilitati di default</button>
+        <button class="secondary" data-message-preset>Adesso è possibile abilitare i microfoni</button>
+        <button class="secondary" id="clear-message" disabled>Rimuovi messaggio</button>
+      </div>
+    </div>
+  </details>
 </div>
 <main><svg id="screen" viewBox="0 0 1672 941" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="Piccola pausa. Ci rivediamo tra poco. Orario di ripresa modificabile.">
 <defs><linearGradient id="patch" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#e0eefd"/><stop offset="1" stop-color="#e0eefd"/></linearGradient></defs>
@@ -86,6 +107,14 @@ body:fullscreen{background:#000}
     </div>
   </foreignObject>
 </g>
+<g id="message-overlay" hidden>
+  <rect x="815" y="769" width="789" height="152" rx="16" fill="#f1f7fd"/>
+  <foreignObject x="844" y="782" width="731" height="126">
+    <div class="slide-message" xmlns="http://www.w3.org/1999/xhtml">
+      <p id="slide-message-text"></p>
+    </div>
+  </foreignObject>
+</g>
 </svg></main>
 <script>
 const byId = id => document.getElementById(id);
@@ -96,6 +125,10 @@ const hh = byId('hours');
 const mm = byId('minutes');
 const startTime = byId('start-time');
 const clearStart = byId('clear-start');
+const message = byId('message');
+const clearMessage = byId('clear-message');
+const messageOverlay = byId('message-overlay');
+const messageText = byId('slide-message-text');
 
 function readSetting(key) {
   try { return localStorage.getItem(key) ?? ''; } catch { return ''; }
@@ -143,6 +176,24 @@ for (const event of Object.values(settings)) {
 
 let startTimer;
 
+function renderMessage(text) {
+  clearMessage.disabled = !message.value;
+  messageOverlay.toggleAttribute('hidden', !text);
+  messageText.textContent = text;
+  if (!text) return;
+
+  const availableHeight = messageText.parentElement.clientHeight;
+  let minSize = 1;
+  let maxSize = 52;
+  while (minSize < maxSize) {
+    const size = Math.ceil((minSize + maxSize) / 2);
+    messageText.style.fontSize = size + 'px';
+    if (messageText.scrollHeight <= availableHeight) minSize = size;
+    else maxSize = size - 1;
+  }
+  messageText.style.fontSize = minSize + 'px';
+}
+
 function render() {
   const college = activity.value === 'college';
   const pause = mode.value === 'pause';
@@ -178,7 +229,9 @@ function render() {
   const description = college
     ? ['Collegio docenti', schoolName, collegeStatus, 'Sulla tazza si legge «La scuola si costruisce insieme»'].filter(Boolean).join('. ')
     : pause ? 'Piccola pausa. ' + resumeMessage : 'Il corso inizierà ' + startMessage;
-  byId('screen').setAttribute('aria-label', description);
+  const announcement = message.value.trim();
+  renderMessage(announcement);
+  byId('screen').setAttribute('aria-label', announcement ? description + '. ' + announcement : description);
 }
 
 function loadActivity() {
@@ -199,6 +252,11 @@ function saveStartTime() {
   const event = settings[activity.value];
   event.start = startTime.value ? scheduleStart(startTime.value) : null;
   saveSetting(event.startKey, JSON.stringify(event.start));
+  render();
+}
+
+function saveMessage() {
+  saveSetting('corso-messaggio', message.value);
   render();
 }
 
@@ -228,6 +286,18 @@ school.addEventListener('input', () => {
 });
 startTime.addEventListener('input', saveStartTime);
 document.addEventListener('visibilitychange', render);
+message.addEventListener('input', saveMessage);
+for (const preset of document.querySelectorAll('[data-message-preset]')) {
+  preset.addEventListener('click', () => {
+    message.value = preset.textContent;
+    saveMessage();
+  });
+}
+clearMessage.addEventListener('click', () => {
+  message.value = '';
+  saveMessage();
+  message.focus();
+});
 clearStart.addEventListener('click', () => {
   startTime.value = '';
   saveStartTime();
@@ -238,5 +308,6 @@ byId('full').addEventListener('click', () => document.body.requestFullscreen());
 if (readSetting('corso-activity') === 'college') activity.value = 'college';
 if (readSetting('corso-screen') === 'start') mode.value = 'start';
 school.value = readSetting('collegio-scuola');
+message.value = readSetting('corso-messaggio');
 loadActivity();
 </script></html>
