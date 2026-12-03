@@ -87,6 +87,9 @@ body:fullscreen{background:#000}
   <clipPath id="resume-badge-crop">
     <rect x="116" y="490" width="724" height="144" rx="72"/>
   </clipPath>
+  <clipPath id="resume-clock-crop">
+    <circle cx="204" cy="562" r="72"/>
+  </clipPath>
   <filter id="pause-patch-edge" y="-20%" height="140%"><feGaussianBlur stdDeviation="7"/></filter>
   <mask id="pause-badge-area" maskUnits="userSpaceOnUse" x="74" y="448" width="808" height="228">
     <rect x="96" y="470" width="764" height="184" rx="92" fill="#fff" filter="url(#pause-patch-edge)"/>
@@ -127,9 +130,9 @@ body:fullscreen{background:#000}
       </div>
     </div>
   </foreignObject>
-  <g id="college-resume" transform="translate(0 -14)" clip-path="url(#resume-badge-crop)" hidden>
-    <use href="#pause-image"/>
-    <use href="#resume-time"/>
+  <g id="college-resume" transform="translate(0 -14)" hidden>
+    <use id="college-resume-art" href="#pause-image" clip-path="url(#resume-clock-crop)"/>
+    <use id="college-resume-time" href="#resume-time" hidden/>
   </g>
 </g>
 <g id="message-overlay" hidden>
@@ -255,7 +258,9 @@ function render() {
   if (college && schoolName) fitText(collegeSchool, 44);
   byId('college-opening').hidden = pause;
   byId('college-break').hidden = !pause;
-  byId('college-resume').toggleAttribute('hidden', !pause || !resume);
+  byId('college-resume').toggleAttribute('hidden', !pause);
+  byId('college-resume-art').setAttribute('clip-path', resume ? 'url(#resume-badge-crop)' : 'url(#resume-clock-crop)');
+  byId('college-resume-time').toggleAttribute('hidden', !resume);
   byId('college-status').textContent = collegeStart;
 
   const collegeDescription = pause ? pauseDescription : byId('college-heading').textContent + ' ' + collegeStart;
